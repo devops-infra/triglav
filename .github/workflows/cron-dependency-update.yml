@@ -17,5 +17,4 @@ jobs:
     with:
       profile: other
     secrets:
-      PUSH_TOKEN: ${{ secrets.PUSH_TOKEN }}
       SSH_SIGNING_KEY: ${{ secrets.SSH_SIGNING_KEY }}
