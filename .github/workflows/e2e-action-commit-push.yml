@@ -497,7 +497,12 @@ jobs:
 
       - name: Build action image from source
         if: ${{ inputs.mode == 'ref' }}
-        run: docker build -t triglav-action-commit-push:test ./action-src
+        run: |
+          args=()
+          if [ -f action-src/alpine-version.txt ]; then
+            args+=(--build-arg "ALPINE_VERSION=$(cat action-src/alpine-version.txt)")
+          fi
+          docker build "${args[@]}" -t triglav-action-commit-push:test ./action-src
 
       - name: Commit with custom identity
         if: ${{ inputs.mode == 'ref' }}
@@ -906,7 +911,11 @@ jobs:
           action_src="${RUNNER_TEMP}/action-commit-push-src"
           rm -rf "${action_src}"
           git clone --depth 1 --branch master https://github.com/devops-infra/action-commit-push "${action_src}"
-          docker build -t triglav-action-commit-push:test "${action_src}"
+          args=()
+          if [ -f "${action_src}/alpine-version.txt" ]; then
+            args+=(--build-arg "ALPINE_VERSION=$(cat "${action_src}/alpine-version.txt")")
+          fi
+          docker build "${args[@]}" -t triglav-action-commit-push:test "${action_src}"
 
       - name: Commit and push signed changes with GPG
         if: ${{ inputs.mode == 'ref' }}
@@ -1019,7 +1028,11 @@ jobs:
           action_src="${RUNNER_TEMP}/action-commit-push-src"
           rm -rf "${action_src}"
           git clone --depth 1 --branch master https://github.com/devops-infra/action-commit-push "${action_src}"
-          docker build -t triglav-action-commit-push:test "${action_src}"
+          args=()
+          if [ -f "${action_src}/alpine-version.txt" ]; then
+            args+=(--build-arg "ALPINE_VERSION=$(cat "${action_src}/alpine-version.txt")")
+          fi
+          docker build "${args[@]}" -t triglav-action-commit-push:test "${action_src}"
 
       - name: Commit and push signed changes with SSH
         if: ${{ inputs.mode == 'ref' }}
