@@ -50,15 +50,20 @@ jobs:
           esac
 
       - name: Enforce organization caller for reusable workflow
-        if: ${{ github.event_name == 'workflow_call' }}
+        env:
+          CALLER_OWNER: ${{ github.repository_owner }}
         run: |
-          if [ "${{ github.repository }}" != "devops-infra/triglav" ]; then
-            echo "This reusable workflow can only be called by devops-infra/triglav."
+          if [ "$CALLER_OWNER" != "devops-infra" ]; then
+            echo "This workflow can only run for devops-infra repositories."
             exit 1
           fi
 
-      - name: Checkout repository
+      - name: Checkout Triglav fixtures
         uses: actions/checkout@v7
+        with:
+          repository: devops-infra/triglav
+          ref: ${{ github.repository == 'devops-infra/triglav' && github.sha || 'master' }}
+          persist-credentials: false
 
       - name: Read Alpine fixture version
         id: alpine
