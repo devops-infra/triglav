@@ -227,13 +227,24 @@ tasks:
     cmds:
       - |
         set -eu
-        feed="$(curl -fsSL https://dl-cdn.alpinelinux.org/alpine/latest-stable/releases/x86_64/latest-releases.yaml)"
-        version="$(printf '%s\n' "$feed" | awk '/^  version:/ {print $2}' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)"
-        if [ -z "$version" ]; then
-          echo "ERROR: Could not resolve latest Alpine release"
+        if ! version="$(docker buildx imagetools inspect --raw docker.io/library/alpine:latest | jq -er '
+          [.manifests[] | select(.platform.os == "linux" and (.platform.architecture == "amd64" or .platform.architecture == "arm64"))]
+          | select(([.[].platform.architecture] | unique) == ["amd64", "arm64"])
+          | [.[].annotations["org.opencontainers.image.version"]] | unique
+          | select(length == 1) | .[0] | strings | select(test("^[0-9]+\\.[0-9]+\\.[0-9]+$"))
+        ')"; then
+          echo "ERROR: Could not resolve one Alpine version for amd64 and arm64 from Docker Hub" >&2
           exit 1
         fi
-        printf '%s\n' "$version" > tests/alpine-version.txt
+        if ! docker buildx imagetools inspect --raw "docker.io/library/alpine:$version" |
+          jq -e '[.manifests[] | select(.platform.os == "linux") | .platform.architecture] | contains(["amd64", "arm64"])' >/dev/null; then
+          echo "ERROR: Alpine $version is not available for both amd64 and arm64" >&2
+          exit 1
+        fi
+        current="$(cat tests/alpine-version.txt)"
+        if [ "$current" != "$version" ] && [ "$(printf '%s\n' "$current" "$version" | sort -V | tail -1)" = "$version" ]; then
+          printf '%s\n' "$version" > tests/alpine-version.txt
+        fi
 
   git:get-pr-template:
     desc: Get pull request template
